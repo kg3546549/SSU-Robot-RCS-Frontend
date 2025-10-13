@@ -69,6 +69,7 @@ export const useRobot = (id: string | undefined) => {
   const [robot, setRobot] = useState<Robot | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const { socket } = useSocket();
 
   const fetchRobot = useCallback(async () => {
     if (!id) {
@@ -97,6 +98,25 @@ export const useRobot = (id: string | undefined) => {
   useEffect(() => {
     fetchRobot();
   }, [fetchRobot]);
+
+  // Listen for battery voltage updates
+  useEffect(() => {
+    if (!socket || !id) return;
+
+    const handleBatteryVoltage = (data: { robotId: string; voltage: number }) => {
+      if (data.robotId === id) {
+        setRobot((prevRobot) =>
+          prevRobot ? { ...prevRobot, batteryVoltage: data.voltage } : null
+        );
+      }
+    };
+
+    socket.on('robot:batteryVoltage', handleBatteryVoltage);
+
+    return () => {
+      socket.off('robot:batteryVoltage', handleBatteryVoltage);
+    };
+  }, [socket, id]);
 
   const refreshRobot = useCallback(() => {
     fetchRobot();

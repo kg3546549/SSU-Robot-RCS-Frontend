@@ -16,6 +16,7 @@ export interface Robot {
   lastSeen: string;
   capabilities: RobotCapability[];
   metadata: Record<string, any>;
+  batteryVoltage?: number;  // 배터리 전압 (V)
 }
 
 export interface CreateRobotDto {

@@ -121,6 +121,36 @@ const RobotDetailNew: React.FC = () => {
     }
   };
 
+  // 배터리 퍼센테지 계산 (3S 리튬 배터리 기준)
+  const getBatteryPercentage = (voltage: number): number => {
+    const V_MAX = 12.6;  // 완충
+    const V_MIN = 10.2;  // 최저 안전 전압
+
+    if (voltage >= V_MAX) return 100;
+    if (voltage <= V_MIN) return 0;
+
+    const percentage = ((voltage - V_MIN) / (V_MAX - V_MIN)) * 100;
+    return Math.round(percentage);
+  };
+
+  // 배터리 색상 (Chakra UI color)
+  const getBatteryColor = (voltage: number): string => {
+    const percentage = getBatteryPercentage(voltage);
+    if (percentage >= 50) return "green.600";
+    if (percentage >= 30) return "yellow.600";
+    if (percentage >= 15) return "orange.600";
+    return "red.600";
+  };
+
+  // 배터리 색상 스킴 (Progress bar)
+  const getBatteryColorScheme = (voltage: number): string => {
+    const percentage = getBatteryPercentage(voltage);
+    if (percentage >= 50) return "green";
+    if (percentage >= 30) return "yellow";
+    if (percentage >= 15) return "orange";
+    return "red";
+  };
+
   const formatLastSeen = (lastSeen: string) => {
     const date = new Date(lastSeen);
     const now = new Date();
@@ -380,7 +410,7 @@ const RobotDetailNew: React.FC = () => {
                   {isOnline ? (
                     <Box
                       as="img"
-                      src={`http://localhost:3001/robots/${robotId}/camera?t=${Date.now()}`}
+                      src={`http://localhost:3001/robots/${robotId}/camera`}
                       alt="Robot Camera Feed"
                       position="absolute"
                       top="0"
@@ -558,20 +588,20 @@ const RobotDetailNew: React.FC = () => {
                 opacity={isOnline ? 1 : 0.5}
               >
                 <Flex align="center" mb={2}>
-                  <Icon as={FiBattery as any} w={5} h={5} color={isOnline ? "green.500" : "gray.400"} />
+                  <Icon as={FiBattery as any} w={5} h={5} color={isOnline ? getBatteryColor(robot?.batteryVoltage || 0) : "gray.400"} />
                   <Text fontSize="sm" fontWeight="bold" ml={2}>배터리</Text>
                 </Flex>
-                <Text fontSize="2xl" fontWeight="bold" color={isOnline ? "green.600" : "gray.400"}>
-                  {isOnline ? "85%" : "--"}
+                <Text fontSize="2xl" fontWeight="bold" color={isOnline ? getBatteryColor(robot?.batteryVoltage || 0) : "gray.400"}>
+                  {isOnline ? `${getBatteryPercentage(robot?.batteryVoltage || 0)}%` : "--"}
                 </Text>
-                <Progress value={isOnline ? 85 : 0} colorScheme="green" size="sm" mt={2} />
+                <Progress value={isOnline ? getBatteryPercentage(robot?.batteryVoltage || 0) : 0} colorScheme={getBatteryColorScheme(robot?.batteryVoltage || 0)} size="sm" mt={2} />
                 <Text fontSize="xs" color="gray.500" mt={1}>
-                  {isOnline ? "4시간 30분 남음" : "데이터 없음"}
+                  {isOnline ? `${(robot?.batteryVoltage || 0).toFixed(1)}V` : "데이터 없음"}
                 </Text>
               </Box>
 
-              {/* Signal */}
-              <Box
+              {/* Signal - Commented out for now */}
+              {/* <Box
                 bg={cardBg}
                 p={4}
                 borderRadius="lg"
@@ -589,7 +619,7 @@ const RobotDetailNew: React.FC = () => {
                 <Text fontSize="xs" color="gray.500" mt={1}>
                   {isOnline ? "우수한 연결" : "연결 없음"}
                 </Text>
-              </Box>
+              </Box> */}
 
               {/* CPU */}
               <Box
