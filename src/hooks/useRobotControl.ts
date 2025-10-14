@@ -41,6 +41,7 @@ export const useRobotControl = (robotId: string) => {
     { value: 99, name: 'EMERGENCY' },
   ]);
   const [logs, setLogs] = useState<string[]>([]);
+  const [currentArmAngles, setCurrentArmAngles] = useState<number[] | undefined>(undefined);
 
   const addLog = useCallback((message: string) => {
     const timestamp = new Date().toLocaleTimeString();
@@ -113,6 +114,21 @@ export const useRobotControl = (robotId: string) => {
       }
     });
 
+    // Current arm angles (on connection)
+    socket.on('robot:currentArmAngles', (data: { robotId: string; angles: number[] }) => {
+      if (data.robotId === robotId) {
+        console.log('Received current arm angles:', data.angles);
+        setCurrentArmAngles(data.angles);
+      }
+    });
+
+    // Arm angle updates (real-time feedback)
+    socket.on('robot:armAngleUpdate', (data: { robotId: string; angles: number[] }) => {
+      if (data.robotId === robotId) {
+        setCurrentArmAngles(data.angles);
+      }
+    });
+
     // Cleanup: remove listeners when robotId changes or component unmounts
     return () => {
       console.log(`Cleaning up listeners for robot ${robotId}`);
@@ -123,6 +139,8 @@ export const useRobotControl = (robotId: string) => {
       socket.off('robot:modeList');
       socket.off('robot:log');
       socket.off('robot:error');
+      socket.off('robot:currentArmAngles');
+      socket.off('robot:armAngleUpdate');
     };
   }, [socket, robotId, addLog]);
 
@@ -224,6 +242,21 @@ export const useRobotControl = (robotId: string) => {
     }
   }, [socket, robotId, isRobotConnected]);
 
+  // Send arm control command
+  const sendArmControl = useCallback(
+    (joints: number[], runTime: number) => {
+      if (socket && isRobotConnected) {
+        socket.emit('robot:armControl', {
+          robotId,
+          joints,
+          runTime,
+        });
+        addLog(`Arm control: joints=[${joints.join(', ')}], time=${runTime}ms`);
+      }
+    },
+    [socket, robotId, isRobotConnected, addLog],
+  );
+
   // Clear logs
   const clearLogs = useCallback(() => {
     setLogs([]);
@@ -235,6 +268,7 @@ export const useRobotControl = (robotId: string) => {
     currentMode,
     availableModes,
     logs,
+    currentArmAngles,
     connectToRobot,
     disconnectFromRobot,
     sendJoystick,
@@ -245,6 +279,7 @@ export const useRobotControl = (robotId: string) => {
     setMode,
     getMode,
     getModeList,
+    sendArmControl,
     clearLogs,
   };
 };

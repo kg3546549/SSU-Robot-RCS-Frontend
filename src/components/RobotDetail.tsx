@@ -38,6 +38,7 @@ import { useRobot } from '../hooks/useRobots';
 import { useRobotControl } from '../hooks/useRobotControl';
 import VirtualJoystick from './VirtualJoystick';
 import { useRecentRobot } from '../contexts/RecentRobotContext';
+import RobotArmControl from './RobotArmControl';
 
 const RobotDetailNew: React.FC = () => {
   const { robotId } = useParams<{ robotId: string }>();
@@ -60,6 +61,7 @@ const RobotDetailNew: React.FC = () => {
     currentMode,
     availableModes,
     logs,
+    currentArmAngles,
     connectToRobot,
     disconnectFromRobot,
     sendJoystick,
@@ -70,6 +72,7 @@ const RobotDetailNew: React.FC = () => {
     getMode,
     getModeList,
     clearLogs,
+    sendArmControl,
   } = useRobotControl(robotId || '');
 
   const [maxAngularSpeed, setMaxAngularSpeed] = useState(1.0);
@@ -539,6 +542,16 @@ const RobotDetailNew: React.FC = () => {
                 )}
               </Box>
             </Grid>
+
+            {/* Robot Arm Control */}
+            <Box mb={6}>
+              <RobotArmControl
+                robotId={robotId || ''}
+                isOnline={isOnline}
+                onSendCommand={sendArmControl}
+                currentAngles={currentArmAngles}
+              />
+            </Box>
 
             {/* Control Logs */}
             <Box
