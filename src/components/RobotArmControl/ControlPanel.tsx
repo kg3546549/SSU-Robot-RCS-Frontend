@@ -11,7 +11,23 @@ import {
   SliderThumb,
   Divider,
   Badge,
+  SimpleGrid,
 } from '@chakra-ui/react';
+
+// 프리셋 정의
+interface ArmPreset {
+  name: string;
+  joints: [number, number, number, number, number, number];
+  description: string;
+}
+
+const ARM_PRESETS: ArmPreset[] = [
+  {
+    name: '90도 자세',
+    joints: [90, 90, 90, 90, 90, 90],
+    description: '모든 관절 90도',
+  },
+];
 
 interface ControlPanelProps {
   joints: [number, number, number, number, number, number];
@@ -51,6 +67,13 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
     // 30도면 열기(180), 그 외는 닫기(30)
     const newAngle = currentGripper < 100 ? 180 : 30;
     onJointChange(5, newAngle);
+  };
+
+  const applyPreset = (preset: ArmPreset) => {
+    // 모든 관절에 프리셋 각도 적용
+    preset.joints.forEach((angle, index) => {
+      onJointChange(index, angle);
+    });
   };
 
   return (
@@ -174,6 +197,34 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
         >
           {joints[5] < 100 ? '🔓 열기' : '🔒 닫기'}
         </Button>
+      </Box>
+
+      <Divider />
+
+      {/* 프리셋 */}
+      <Box p={4} bg="green.50" borderRadius="md" border="1px solid" borderColor="green.200">
+        <Text fontWeight="bold" fontSize="sm" color="green.800" mb={3}>
+          📋 프리셋
+        </Text>
+        <SimpleGrid columns={1} spacing={2}>
+          {ARM_PRESETS.map((preset, index) => (
+            <Button
+              key={index}
+              onClick={() => applyPreset(preset)}
+              isDisabled={disabled}
+              colorScheme="green"
+              size="md"
+              w="100%"
+            >
+              <VStack spacing={0} align="center">
+                <Text fontWeight="bold">{preset.name}</Text>
+                <Text fontSize="xs" opacity={0.8}>
+                  {preset.description}
+                </Text>
+              </VStack>
+            </Button>
+          ))}
+        </SimpleGrid>
       </Box>
 
       <Divider />
