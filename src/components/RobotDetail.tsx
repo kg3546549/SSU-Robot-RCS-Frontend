@@ -31,12 +31,18 @@ import {
   NumberInputStepper,
   NumberIncrementStepper,
   NumberDecrementStepper,
+  Tabs,
+  TabList,
+  TabPanels,
+  Tab,
+  TabPanel,
 } from '@chakra-ui/react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { FiBattery, FiWifi, FiActivity, FiSettings, FiRefreshCw } from 'react-icons/fi';
 import { useRobot } from '../hooks/useRobots';
 import { useRobotControl } from '../hooks/useRobotControl';
 import VirtualJoystick from './VirtualJoystick';
+import KeyboardControl from './KeyboardControl';
 import { useRecentRobot } from '../contexts/RecentRobotContext';
 import RobotArmControl from './RobotArmControl';
 
@@ -45,6 +51,7 @@ const RobotDetailNew: React.FC = () => {
   const navigate = useNavigate();
   const bgColor = useColorModeValue('gray.50', 'gray.900');
   const cardBg = useColorModeValue('white', 'gray.800');
+  const speedControlBg = useColorModeValue('blue.50', 'blue.900');
   const { recentRobotId, setRecentRobotId } = useRecentRobot();
 
   React.useEffect(() => {
@@ -77,6 +84,7 @@ const RobotDetailNew: React.FC = () => {
   } = useRobotControl(robotId || '');
 
   const [maxAngularSpeed, setMaxAngularSpeed] = useState(1.0);
+  const [maxLinearSpeed, setMaxLinearSpeed] = useState(0.5);
   const [modeSpeed, setModeSpeed] = useState(0.5);
 
   useEffect(() => {
@@ -92,7 +100,12 @@ const RobotDetailNew: React.FC = () => {
   }, [robot, robotId, setRecentRobotId]);
 
   const handleJoystickMove = (data: { x: number; y: number }) => {
-    sendJoystick(data);
+    // 이동 속도를 적용한 데이터 전송
+    const scaledData = {
+      x: data.x * maxLinearSpeed,
+      y: data.y * maxLinearSpeed,
+    };
+    sendJoystick(scaledData);
   };
 
   const handleJoystickStop = () => {
@@ -448,7 +461,7 @@ const RobotDetailNew: React.FC = () => {
                 </Box>
               </Box>
 
-              {/* Virtual Joystick */}
+              {/* Control Panel with Tabs */}
               <Box
                 bg={cardBg}
                 p={6}
@@ -458,71 +471,141 @@ const RobotDetailNew: React.FC = () => {
                 position="relative"
               >
                 <Heading size="md" mb={4}>
-                  🕹️ 조이스틱
+                  🕹️ 조이스틱 조종
                 </Heading>
-                <VStack spacing={4} align="center">
-                  <VirtualJoystick
-                    size={180}
-                    onMove={handleJoystickMove}
-                    onStop={handleJoystickStop}
-                    disabled={!isOnline}
-                  />
 
-                  <FormControl>
-                    <FormLabel color={isOnline ? "inherit" : "gray.400"}>회전 속도</FormLabel>
-                    <NumberInput
-                      value={maxAngularSpeed}
-                      onChange={(_, value) => setMaxAngularSpeed(value)}
-                      min={0}
-                      max={5}
-                      step={0.1}
-                      isDisabled={!isOnline}
-                    >
-                      <NumberInputField />
-                      <NumberInputStepper>
-                        <NumberIncrementStepper />
-                        <NumberDecrementStepper />
-                      </NumberInputStepper>
-                    </NumberInput>
-                  </FormControl>
+                {/* 공통 속도 제어 */}
+                <Box mb={4} p={4} bg={speedControlBg} borderRadius="md">
+                  <SimpleGrid columns={2} spacing={4}>
+                    <FormControl>
+                      <FormLabel color={isOnline ? "inherit" : "gray.400"} fontSize="sm">
+                        이동 속도
+                      </FormLabel>
+                      <NumberInput
+                        value={maxLinearSpeed}
+                        onChange={(_, value) => setMaxLinearSpeed(value)}
+                        min={0}
+                        max={2}
+                        step={0.1}
+                        isDisabled={!isOnline}
+                      >
+                        <NumberInputField />
+                        <NumberInputStepper>
+                          <NumberIncrementStepper />
+                          <NumberDecrementStepper />
+                        </NumberInputStepper>
+                      </NumberInput>
+                      <Text fontSize="xs" color="gray.500" mt={1}>
+                        전진/후진 속도 (0-2 m/s)
+                      </Text>
+                    </FormControl>
 
-                  <HStack w="100%" spacing={2}>
-                    <Button
-                      colorScheme="blue"
-                      flex={1}
-                      size="sm"
-                      onMouseDown={() => sendRotate('left', maxAngularSpeed)}
-                      onMouseUp={() => sendStop()}
-                      onTouchStart={() => sendRotate('left', maxAngularSpeed)}
-                      onTouchEnd={() => sendStop()}
-                      disabled={!isOnline}
-                    >
-                      ↺ 좌
-                    </Button>
-                    <Button
-                      colorScheme="blue"
-                      flex={1}
-                      size="sm"
-                      onMouseDown={() => sendRotate('right', maxAngularSpeed)}
-                      onMouseUp={() => sendStop()}
-                      onTouchStart={() => sendRotate('right', maxAngularSpeed)}
-                      onTouchEnd={() => sendStop()}
-                      disabled={!isOnline}
-                    >
-                      ↻ 우
-                    </Button>
-                  </HStack>
+                    <FormControl>
+                      <FormLabel color={isOnline ? "inherit" : "gray.400"} fontSize="sm">
+                        회전 속도
+                      </FormLabel>
+                      <NumberInput
+                        value={maxAngularSpeed}
+                        onChange={(_, value) => setMaxAngularSpeed(value)}
+                        min={0}
+                        max={5}
+                        step={0.1}
+                        isDisabled={!isOnline}
+                      >
+                        <NumberInputField />
+                        <NumberInputStepper>
+                          <NumberIncrementStepper />
+                          <NumberDecrementStepper />
+                        </NumberInputStepper>
+                      </NumberInput>
+                      <Text fontSize="xs" color="gray.500" mt={1}>
+                        회전 속도 (0-5 rad/s)
+                      </Text>
+                    </FormControl>
+                  </SimpleGrid>
+                </Box>
 
-                  <Button
-                    colorScheme="red"
-                    w="100%"
-                    size="md"
-                    onClick={handleEmergencyStop}
-                    disabled={!isOnline}
-                  >
-                    🛑 비상 정지
-                  </Button>
-                </VStack>
+                <Tabs colorScheme="blue" variant="enclosed">
+                  <TabList>
+                    <Tab>가상 조이스틱</Tab>
+                    <Tab>키보드 컨트롤</Tab>
+                  </TabList>
+
+                  <TabPanels>
+                    {/* Virtual Joystick Tab */}
+                    <TabPanel>
+                      <VStack spacing={4} align="center">
+                        <VirtualJoystick
+                          size={180}
+                          onMove={handleJoystickMove}
+                          onStop={handleJoystickStop}
+                          disabled={!isOnline}
+                        />
+
+                        <HStack w="100%" spacing={2}>
+                          <Button
+                            colorScheme="blue"
+                            flex={1}
+                            size="sm"
+                            onMouseDown={() => sendRotate('left', maxAngularSpeed)}
+                            onMouseUp={() => sendStop()}
+                            onTouchStart={() => sendRotate('left', maxAngularSpeed)}
+                            onTouchEnd={() => sendStop()}
+                            disabled={!isOnline}
+                          >
+                            ↺ 좌회전
+                          </Button>
+                          <Button
+                            colorScheme="blue"
+                            flex={1}
+                            size="sm"
+                            onMouseDown={() => sendRotate('right', maxAngularSpeed)}
+                            onMouseUp={() => sendStop()}
+                            onTouchStart={() => sendRotate('right', maxAngularSpeed)}
+                            onTouchEnd={() => sendStop()}
+                            disabled={!isOnline}
+                          >
+                            ↻ 우회전
+                          </Button>
+                        </HStack>
+
+                        <Button
+                          colorScheme="red"
+                          w="100%"
+                          size="md"
+                          onClick={handleEmergencyStop}
+                          disabled={!isOnline}
+                        >
+                          🛑 비상 정지
+                        </Button>
+                      </VStack>
+                    </TabPanel>
+
+                    {/* Keyboard Control Tab */}
+                    <TabPanel>
+                      <VStack spacing={4} align="center">
+                        <KeyboardControl
+                          onMove={handleJoystickMove}
+                          onRotate={sendRotate}
+                          onStop={handleJoystickStop}
+                          disabled={!isOnline}
+                          rotateSpeed={maxAngularSpeed}
+                        />
+
+                        <Button
+                          colorScheme="red"
+                          w="100%"
+                          size="md"
+                          onClick={handleEmergencyStop}
+                          disabled={!isOnline}
+                        >
+                          🛑 비상 정지
+                        </Button>
+                      </VStack>
+                    </TabPanel>
+                  </TabPanels>
+                </Tabs>
+
                 {!isOnline && (
                   <Box
                     position="absolute"
