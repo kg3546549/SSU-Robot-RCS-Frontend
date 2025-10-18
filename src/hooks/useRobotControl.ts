@@ -257,6 +257,14 @@ export const useRobotControl = (robotId: string) => {
     [socket, robotId, isRobotConnected, addLog],
   );
 
+  // Request current arm angles
+  const requestArmAngles = useCallback(() => {
+    if (socket && isRobotConnected) {
+      socket.emit('robot:getArmAngles', { robotId });
+      addLog('Requested current arm angles');
+    }
+  }, [socket, robotId, isRobotConnected, addLog]);
+
   // Clear logs
   const clearLogs = useCallback(() => {
     setLogs([]);
@@ -280,6 +288,7 @@ export const useRobotControl = (robotId: string) => {
     getMode,
     getModeList,
     sendArmControl,
+    requestArmAngles,
     clearLogs,
   };
 };

@@ -73,6 +73,7 @@ const RobotDetailNew: React.FC = () => {
     getModeList,
     clearLogs,
     sendArmControl,
+    requestArmAngles,
   } = useRobotControl(robotId || '');
 
   const [maxAngularSpeed, setMaxAngularSpeed] = useState(1.0);
@@ -549,6 +550,7 @@ const RobotDetailNew: React.FC = () => {
                 robotId={robotId || ''}
                 isOnline={isOnline}
                 onSendCommand={sendArmControl}
+                onRefresh={requestArmAngles}
                 currentAngles={currentArmAngles}
               />
             </Box>

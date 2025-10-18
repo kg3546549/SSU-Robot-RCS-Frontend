@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 
 export type ArmJoints = [number, number, number, number, number, number];
 
@@ -16,13 +16,23 @@ export const useRobotArm = ({
 }: UseRobotArmProps = {}) => {
   const [joints, setJoints] = useState<ArmJoints>(initialJoints);
   const [speed, setSpeed] = useState<number>(initialSpeed);
+  const jointsRef = useRef<ArmJoints>(joints);
 
-  const updateJoint = useCallback((index: number, angle: number) => {
-    setJoints((prev) => {
-      const newJoints = [...prev] as ArmJoints;
-      newJoints[index] = Math.round(angle);
-      return newJoints;
-    });
+  // joints가 변경될 때마다 ref 업데이트
+  useEffect(() => {
+    jointsRef.current = joints;
+  }, [joints]);
+
+  const updateJoint = useCallback((index: number, angle: number, callback?: (newJoints: ArmJoints) => void) => {
+    const newJoints = [...jointsRef.current] as ArmJoints;
+    newJoints[index] = Math.round(angle);
+
+    setJoints(newJoints);
+
+    // 콜백이 있으면 업데이트된 값으로 즉시 호출
+    if (callback) {
+      callback(newJoints);
+    }
   }, []);
 
   const updateAllJoints = useCallback((newJoints: ArmJoints) => {
